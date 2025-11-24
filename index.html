@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jadwal Pelajaran Pintar - Drag & Drop</title>
+    <link rel="stylesheet" href="style-upgraded.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <div class="theme-toggle" id="themeToggle" title="Toggle Dark Mode">
+                    <span class="theme-icon">🌙</span>
+                </div>
+            </div>
+            <h1>📚 Jadwal Pelajaran Pintar</h1>
+            <p>Susun jadwal pelajaranmu dengan drag & drop - Lebih mudah, lebih cepat!</p>
+            <div class="header-buttons">
+                <button id="settingsBtn" class="btn-primary">⚙️ Atur Jam</button>
+                <button id="exportBtn" class="btn-success">📥 Export</button>
+                <button id="importBtn" class="btn-info">📤 Import</button>
+                <button id="printBtn" class="btn-secondary">🖨️ Print</button>
+                <button id="statsBtn" class="btn-warning">📊 Statistik</button>
+                <button id="resetBtn" class="btn-danger">🔄 Reset</button>
+            </div>
+            <input type="file" id="importFile" accept=".json" style="display: none;">
+        </header>
+
+        <!-- Modal Pengaturan Jam -->
+        <div id="settingsModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>⚙️ Pengaturan Jam Pelajaran</h2>
+                    <span class="close-modal">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <p class="modal-info">Atur jam mulai, durasi pelajaran, dan waktu istirahat</p>
+                    
+                    <div class="setting-group">
+                        <label>🕐 Jam Mulai Pelajaran:</label>
+                        <input type="time" id="startTime" value="07:00">
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label>⏱️ Durasi Per Pelajaran (menit):</label>
+                        <input type="number" id="lessonDuration" value="45" min="15" max="120" step="5">
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label>📚 Jumlah Jam Pelajaran:</label>
+                        <input type="number" id="totalLessons" value="10" min="4" max="15">
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label>☕ Istirahat Pertama (setelah jam ke-):</label>
+                        <input type="number" id="firstBreakAfter" value="4" min="0" max="10">
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label>⏱️ Durasi Istirahat Pertama (menit):</label>
+                        <input type="number" id="firstBreakDuration" value="15" min="0" max="60" step="5">
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label>🍱 Istirahat Siang (setelah jam ke-):</label>
+                        <input type="number" id="lunchBreakAfter" value="8" min="0" max="10">
+                    </div>
+                    
+                    <div class="setting-group">
+                        <label>⏱️ Durasi Istirahat Siang (menit):</label>
+                        <input type="number" id="lunchBreakDuration" value="30" min="0" max="90" step="5">
+                    </div>
+                    
+                    <button id="applySettings" class="apply-btn">✓ Terapkan Pengaturan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Statistik -->
+        <div id="statsModal" class="modal">
+            <div class="modal-content modal-large">
+                <div class="modal-header">
+                    <h2>📊 Statistik Jadwal</h2>
+                    <span class="close-modal" onclick="closeStatsModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">📚</div>
+                            <div class="stat-value" id="totalScheduled">0</div>
+                            <div class="stat-label">Total Pelajaran Terjadwal</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⏰</div>
+                            <div class="stat-value" id="totalHours">0</div>
+                            <div class="stat-label">Jam Belajar Per Minggu</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">📈</div>
+                            <div class="stat-value" id="avgPerDay">0</div>
+                            <div class="stat-label">Rata-rata Per Hari</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">🎯</div>
+                            <div class="stat-value" id="completion">0%</div>
+                            <div class="stat-label">Kelengkapan Jadwal</div>
+                        </div>
+                    </div>
+                    <div class="stats-chart" id="statsChart"></div>
+                    <div class="stats-details" id="statsDetails"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Template -->
+        <div id="templateModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>📋 Template Jadwal Cepat</h2>
+                    <span class="close-modal" onclick="closeTemplateModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <p class="modal-info">Pilih template untuk mengisi jadwal dengan cepat</p>
+                    <div class="template-list">
+                        <div class="template-item" onclick="applyTemplate('sma-ipa')">
+                            <div class="template-icon">🔬</div>
+                            <div>
+                                <div class="template-name">SMA IPA</div>
+                                <div class="template-desc">Matematika, Fisika, Kimia, Biologi</div>
+                            </div>
+                        </div>
+                        <div class="template-item" onclick="applyTemplate('sma-ips')">
+                            <div class="template-icon">🌍</div>
+                            <div>
+                                <div class="template-name">SMA IPS</div>
+                                <div class="template-desc">Ekonomi, Sosiologi, Geografi, Sejarah</div>
+                            </div>
+                        </div>
+                        <div class="template-item" onclick="applyTemplate('smp')">
+                            <div class="template-icon">📚</div>
+                            <div>
+                                <div class="template-name">SMP</div>
+                                <div class="template-desc">Jadwal umum SMP</div>
+                            </div>
+                        </div>
+                        <div class="template-item" onclick="applyTemplate('kuliah')">
+                            <div class="template-icon">🎓</div>
+                            <div>
+                                <div class="template-name">Kuliah</div>
+                                <div class="template-desc">Jadwal fleksibel kuliah</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Copy Day -->
+        <div id="copyDayModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>📄 Salin Jadwal Hari</h2>
+                    <span class="close-modal" onclick="closeCopyDayModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <p class="modal-info">Salin jadwal dari satu hari ke hari lain</p>
+                    <div class="setting-group">
+                        <label>Dari Hari:</label>
+                        <select id="copyFromDay" class="select-day">
+                            <option value="senin">Senin</option>
+                            <option value="selasa">Selasa</option>
+                            <option value="rabu">Rabu</option>
+                            <option value="kamis">Kamis</option>
+                            <option value="jumat">Jumat</option>
+                            <option value="sabtu">Sabtu</option>
+                        </select>
+                    </div>
+                    <div class="setting-group">
+                        <label>Ke Hari:</label>
+                        <select id="copyToDay" class="select-day">
+                            <option value="senin">Senin</option>
+                            <option value="selasa" selected>Selasa</option>
+                            <option value="rabu">Rabu</option>
+                            <option value="kamis">Kamis</option>
+                            <option value="jumat">Jumat</option>
+                            <option value="sabtu">Sabtu</option>
+                        </select>
+                    </div>
+                    <button id="executeCopy" class="apply-btn">✓ Salin Jadwal</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Add Subject -->
+        <div id="addSubjectModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>➕ Tambah Mata Pelajaran Baru</h2>
+                    <span class="close-modal" onclick="closeAddSubjectModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <div class="setting-group">
+                        <label>Nama Mata Pelajaran:</label>
+                        <input type="text" id="newSubjectName" placeholder="Contoh: Ekonomi">
+                    </div>
+                    <div class="setting-group">
+                        <label>Icon (emoji):</label>
+                        <input type="text" id="newSubjectIcon" placeholder="📊" maxlength="2">
+                    </div>
+                    <button id="addNewSubject" class="apply-btn">✓ Tambah Pelajaran</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Color Theme -->
+        <div id="colorThemeModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>🎨 Tema Warna Jadwal</h2>
+                    <span class="close-modal" onclick="closeColorThemeModal()">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <p class="modal-info">Pilih tema warna untuk tampilan jadwal</p>
+                    <div class="theme-grid">
+                        <div class="theme-option" onclick="applyColorTheme('default')">
+                            <div class="theme-preview theme-default"></div>
+                            <div class="theme-label">Default</div>
+                        </div>
+                        <div class="theme-option" onclick="applyColorTheme('blue')">
+                            <div class="theme-preview theme-blue"></div>
+                            <div class="theme-label">Biru</div>
+                        </div>
+                        <div class="theme-option" onclick="applyColorTheme('green')">
+                            <div class="theme-preview theme-green"></div>
+                            <div class="theme-label">Hijau</div>
+                        </div>
+                        <div class="theme-option" onclick="applyColorTheme('orange')">
+                            <div class="theme-preview theme-orange"></div>
+                            <div class="theme-label">Oranye</div>
+                        </div>
+                        <div class="theme-option" onclick="applyColorTheme('pink')">
+                            <div class="theme-preview theme-pink"></div>
+                            <div class="theme-label">Pink</div>
+                        </div>
+                        <div class="theme-option" onclick="applyColorTheme('teal')">
+                            <div class="theme-preview theme-teal"></div>
+                            <div class="theme-label">Teal</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-wrapper">
+            <!-- Daftar Mata Pelajaran -->
+            <aside class="subjects-panel">
+                <div class="panel-header">
+                    <h2>Mata Pelajaran</h2>
+                    <div class="subject-actions">
+                        <button id="addSubjectBtn" class="icon-btn" title="Tambah Pelajaran Baru">➕</button>
+                        <button id="colorThemeBtn" class="icon-btn" title="Tema Warna">🎨</button>
+                    </div>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="searchSubject" placeholder="🔍 Cari mata pelajaran...">
+                </div>
+                <div class="subject-count">
+                    <span id="subjectCounter">12 mata pelajaran</span>
+                </div>
+                <div id="subjectsList" class="subjects-list">
+                    <div class="subject-item" draggable="true" data-subject="Matematika">
+                        <span class="subject-icon">🔢</span>
+                        <span>Matematika</span>
+                    </div>
+                    <div class="subject-item" draggable="true" data-subject="Bahasa Indonesia">
+                        <span class="subject-icon">📖</span>
+                        <span>Bahasa Indonesia</span>
+                    </div>
+                    <div class="subject-item" draggable="true" data-subject="Bahasa Inggris">
+                        <span class="subject-icon">🌍</span>
+                        <span>Bahasa Inggris</span>
+                    </div>
+                    <div class="subject-item" draggable="true" data-subject="Kimia">
+                        <span class="subject-icon">🧪</span>
+                        <span>Kimia</span>
+                    </div>
+                    <div class="subject-item" draggable="true" data-subject="Biologi">
+                        <span class="subject-icon">🧬</span>
+                        <span>Biologi</span>
+                    </div>
+                    <div class="subject-item" draggable="true" data-subject="Fisika">
+                        <span class="subject-icon">⚡</span>
+                        <span>Fisika</span>
+                    </div>
+                    <div class="subject-item" draggable="true" data-subject="Sejarah">
+                        <span class="subject-icon">🏛️</span>
+                        <span>Sejarah</span>
+                    </div>
+                    <div class="subject-item" draggable="true" data-subject="Geografi">
+                        <span class="subject-icon">🗺️</span>
+                        <span>Geografi</span>
+                    </div>
+                    <div class="subject-item" draggable="true" data-subject="Informatika">
+                        <span class="subject-icon">💻</span>
+                        <span>Informatika</span>
+                    </div>
+                    <div class="subject-item" draggable="true" data-subject="Seni Budaya">
+                        <span class="subject-icon">🎨</span>
+                        <span>Seni Budaya</span>
+                    </div>
+                    <div class="subject-item" draggable="true" data-subject="Olahraga">
+                        <span class="subject-icon">⚽</span>
+                        <span>Olahraga</span>
+                    </div>
+                    <div class="subject-item" draggable="true" data-subject="Agama">
+                        <span class="subject-icon">🕌</span>
+                        <span>Agama</span>
+                    </div>
+                </div>
+
+                <!-- Trash Area -->
+                <div id="trashArea" class="trash-area">
+                    <span class="trash-icon">🗑️</span>
+                    <span>Seret kesini untuk hapus</span>
+                </div>
+            </aside>
+
+            <!-- Tabel Jadwal -->
+            <main class="schedule-panel">
+                <div class="schedule-header">
+                    <h2>Jadwal Mingguan</h2>
+                    <div class="schedule-tools">
+                        <button id="templateBtn" class="tool-btn" title="Template Cepat">📋 Template</button>
+                        <button id="copyDayBtn" class="tool-btn" title="Salin Hari">📄 Salin Hari</button>
+                        <button id="clearDayBtn" class="tool-btn" title="Kosongkan Hari">🗑️ Hapus Hari</button>
+                        <button id="autoFillBtn" class="tool-btn" title="Isi Otomatis">✨ Auto Fill</button>
+                    </div>
+                </div>
+                <div class="schedule-info">
+                    <span id="scheduleCounter">0 pelajaran terjadwal</span>
+                    <span class="separator">•</span>
+                    <span id="lastUpdated">Belum ada perubahan</span>
+                </div>
+                <div class="table-wrapper">
+                    <table id="scheduleTable" class="schedule-table">
+                        <thead>
+                            <tr>
+                                <th>Jam</th>
+                                <th>Senin</th>
+                                <th>Selasa</th>
+                                <th>Rabu</th>
+                                <th>Kamis</th>
+                                <th>Jumat</th>
+                                <th>Sabtu</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scheduleBody">
+                            <!-- Tabel akan di-generate otomatis oleh JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Notes Section -->
+                <div class="notes-section">
+                    <div class="notes-header" id="toggleNotes">
+                        <h3>📝 Catatan & Pengingat</h3>
+                        <button class="icon-btn">▼</button>
+                    </div>
+                    <div id="notesContent" class="notes-content">
+                        <textarea id="notesArea" placeholder="Tulis catatan atau pengingat tentang jadwal pelajaranmu di sini...&#10;&#10;Contoh:&#10;- Rabu: Bawa alat lab untuk Kimia&#10;- Jumat: Presentasi Sejarah&#10;- Jangan lupa PR Matematika"></textarea>
+                        <div class="notes-footer">
+                            <span id="notesCounter">0 karakter</span>
+                            <button id="clearNotes" class="btn-sm">🗑️ Hapus</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <footer>
+            <p>💾 Jadwal tersimpan otomatis di perangkat Anda</p>
+            <p class="footer-credits">Keyboard Shortcuts: Ctrl+E (Export), Ctrl+P (Print)</p>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
